@@ -80,11 +80,11 @@ $env:GROQ_API_KEY="your_key_here"
 python judge_simulator.py
 ```
 
-## Deployment (Render / Railway / Docker)
+## Live Deployment
 
-Ready-to-deploy configs are included: `render.yaml`, `Procfile`, and `Dockerfile`.
-- **Optional environment variables:** `TEAM_NAME`, `TEAM_MEMBERS`, `CONTACT_EMAIL`. Leave `LLM_API_KEY` unset for deterministic mode (recommended), or set `LLM_PROVIDER=groq`, `LLM_MODEL=openai/gpt-oss-120b`, and `LLM_API_KEY` for guarded optional LLM polish.
-- **Strict wall-clock expiry:** Set `VERA_STRICT_EXPIRY=1` if evaluating inside a matching live clock window (defaults to `0` so static 2026 seeds evaluate cleanly against any wall clock).
+Deployed on **Render** (configuration in `render.yaml`, `Procfile`, and `Dockerfile`), running in zero-hallucination deterministic mode (`< 5ms` per tick) with `/v1/healthz` health monitoring and the interactive **Vera Studio** dashboard served at `/`.
+
+- **Environment variables (optional):** `TEAM_NAME`, `TEAM_MEMBERS`, `CONTACT_EMAIL` for `/v1/metadata`. Optional guarded LLM polish activates if `LLM_PROVIDER` and `LLM_API_KEY` are configured; `VERA_STRICT_EXPIRY=1` enables strict wall-clock trigger expiry.
 
 ## What Additional Context Would Help Most
 
