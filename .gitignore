@@ -1,0 +1,39 @@
+# Secrets & environment variables — NEVER commit these!
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# Official judge simulator (if copied locally with API key)
+judge_simulator.py
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Logs & local DB/runtime artifacts
+*.log
+*.sqlite
+*.db
+results/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

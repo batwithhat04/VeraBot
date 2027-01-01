@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+__pycache__
+.pytest_cache
+*.pyc
+*.log
+test_bot.py
+demo_judge.py
+generate_submission.py
+README.md
+judge_simulator.py
