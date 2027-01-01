@@ -238,14 +238,14 @@ def _compose_research_digest(cat: dict, m: dict, trg: dict) -> tuple[str, str, s
 
     if slug == "dentists":
         body = (
-            f"{owner}, fresh update from {source or 'this week’s dental digest'}: {title}{trial_note}. "
-            f"{summary}{cohort_hook} Want the 2-min summary plus a patient-ed WhatsApp draft you can share?"
+            f"{owner}, quick read from {source or 'this week’s dental digest'}: {title}{trial_note}. "
+            f"{summary}{cohort_hook} Want me to send the 2-min abstract along with a patient-friendly WhatsApp note you can share?"
         )
     else:
         body = (
-            f"Hi {owner}, quick note worth reading — {title}{src_tail}. "
+            f"Hi {owner}, spotted something useful{src_tail}. {title}. "
             f"{summary}{cohort_hook} {actionable + '.' if actionable and not actionable.endswith('.') else actionable} "
-            f"Want me to turn this into a quick customer update for {business_name(m)}?"
+            f"Want me to turn this into a quick customer note for {business_name(m)}?"
         )
     return (
         body.strip(),
@@ -268,9 +268,9 @@ def _compose_regulation_change(cat: dict, m: dict, trg: dict) -> tuple[str, str,
         dl_text = f" (deadline {deadline})" if (deadline and deadline.lower() not in actionable.lower() and "dec 15" not in actionable.lower()) else ""
         act_clean = actionable.rstrip(".")
         body = (
-            f"{owner}, compliance heads-up: {item.get('title', 'updated guideline')} ({src}). "
-            f"{summary} Next step{dl_text}: {act_clean}. "
-            f"Want me to put together a quick 3-point checklist for {biz_name}? Reply YES."
+            f"{owner}, quick compliance note: {item.get('title', 'updated guideline')} ({src}). "
+            f"{summary} Worth sorting{dl_text}: {act_clean[0].lower() + act_clean[1:] if len(act_clean) > 1 else act_clean}. "
+            f"Say YES if you'd like a short 3-point checklist for {biz_name}."
         )
         return (
             body,
@@ -330,9 +330,10 @@ def _compose_cde_opportunity(cat: dict, m: dict, trg: dict) -> tuple[str, str, s
         fee_raw = payload.get("fee", "")
         fee_str = "free for members" if "free" in str(fee_raw).lower() else item.get("actionable", "")
         body = (
-            f"{owner}, quick peer-learning flag: {item.get('title')} on {when_str} ({credit_str}, {fee_str}). "
-            f"{item.get('summary', '')} Source: {item.get('source', 'chapter calendar')}. "
-            f"Want me to send a reminder 2 hours before it starts? Reply YES."
+            f"{owner}, quick heads-up from the {item.get('source', 'chapter calendar')}. "
+            f"There’s an upcoming session on {when_str}: {item.get('title')} ({credit_str}, {fee_str}). "
+            f"{item.get('summary', '')} "
+            f"Want me to ping you a reminder 2 hours before it starts? Just reply YES."
         )
         return (
             body,
@@ -361,17 +362,18 @@ def _compose_ipl_match_today(cat: dict, m: dict, trg: dict) -> tuple[str, str, s
 
     if is_weeknight is False:
         # Contrarian data-backed call per restaurants.json digest!
+        clean_offer = re.sub(r"\s*\([^)]*\)\s*$", "", active).strip() if active else ""
         offer_line = (
-            f" Instead of a dine-in push, spotlight your live offer ({active}) for delivery orders"
-            if active
-            else " Skip the dine-in promo tonight and push a delivery-only combo"
+            f" Instead of a dine-in push tonight, spotlight your live {clean_offer} offer for delivery"
+            if clean_offer
+            else " Skip the dine-in promo tonight and run a delivery-only combo"
         )
         neg_rev = _top_negative_review(m)
-        prep_tip = " (and keep kitchen dispatch tight since recent reviews flagged slow delivery)" if neg_rev and "delivery" in (neg_rev.get("theme") or "") else ""
+        prep_tip = " (and keep an eye on dispatch times, since a few recent reviews mentioned slow delivery)" if neg_rev and "delivery" in (neg_rev.get("theme") or "") else ""
         body = (
-            f"Heads-up {owner} — {match} at {venue or city_name(m)} starts {match_time} tonight. "
-            f"Worth knowing: Saturday IPL fixtures actually pull restaurant covers down ~12% (people watch at home)."
-            f"{offer_line}{prep_tip}. Want me to draft the delivery banner + WhatsApp blurb in 5 min? Reply YES."
+            f"Heads-up {owner}, {match} at {venue or city_name(m)} starts {match_time} tonight. "
+            f"Funny quirk with Saturday IPL games: dine-in covers actually dip ~12% because people watch at home."
+            f"{offer_line}{prep_tip}. Should I draft the delivery banner and a quick WhatsApp blurb in 5 min? Just reply YES."
         )
         return (
             body,
@@ -499,17 +501,22 @@ def _compose_perf_dip(cat: dict, m: dict, trg: dict) -> tuple[str, str, str, str
         issues.append(f"CTR sits at {ctr*100:.1f}% vs {peer_ctr*100:.1f}% peer avg")
 
     if delta_val is not None and delta_val >= 0:
-        delta_text = f"calls are steady ({pct_str(delta_val)} this week, {cur_calls} calls on {cur_views:,} views over 30 days)"
-        opener = f"{owner}, quick check-in on {biz} — {delta_text}."
+        delta_text = f"calls held steady at {pct_str(delta_val)} this week ({cur_calls} calls on {cur_views:,} views over 30 days)"
+        opener = f"{owner}, quick pulse check on {biz}: {delta_text}."
     else:
-        delta_text = f"{metric} moved {pct_str(delta_val)} this week" if delta_val is not None else f"activity softened ({cur_views:,} views, {cur_calls} calls in 30d)"
-        opener = f"{owner}, flagging a dip on {biz} — {delta_text} ({cur_calls} calls on {cur_views:,} views over 30 days)."
-    fix_line = f" Main gaps I spotted: {', '.join(issues[:2])}." if issues else ""
+        delta_text = f"calls dropped {abs(round(delta_val * 100))}% this week" if (delta_val is not None and metric == "calls") else (f"{metric} moved {pct_str(delta_val)} this week" if delta_val is not None else f"activity softened ({cur_views:,} views, {cur_calls} calls in 30d)")
+        opener = f"{owner}, noticed a dip on {biz} — {delta_text} ({cur_calls} calls on {cur_views:,} views in 30 days)."
+    if len(issues) >= 2:
+        fix_line = f" Two easy fixes stand out: {issues[0]} and {issues[1]}."
+    elif len(issues) == 1:
+        fix_line = f" One quick win is still open: {issues[0]}."
+    else:
+        fix_line = ""
     cat_offer = _first_catalog_offer_title(cat)
     first_fix = (
-        f"Want me to start with verification + pinning a clear offer like '{cat_offer}'? Reply YES."
+        f"Want me to walk you through verification and pin {cat_offer} first? Just say YES."
         if (m.get("identity") or {}).get("verified") is False and cat_offer
-        else f"Want me to send a 2-minute fix checklist tailored to {biz}? Reply YES."
+        else f"Want a quick 2-minute fix list tailored to {biz}? Reply YES and I’ll send it over."
     )
 
     body = f"{opener}{fix_line} {first_fix}"
@@ -574,16 +581,19 @@ def _compose_perf_spike(cat: dict, m: dict, trg: dict) -> tuple[str, str, str, s
     driver = "" if is_ph else str(payload.get("likely_driver") or "").replace("_", " ")
     cur_val = perf.get(metric)
     cur_str = f" ({cur_val} in 30d)" if cur_val is not None else ""
-    driver_str = f" Likely driver: {driver}." if driver else ""
+    driver_str = f" Looks like that {driver} is paying off." if driver else ""
     offer = _first_active_offer_title(m)
     next_move = (
-        f"Good moment to pin a follow-up Google post around '{offer}' while momentum is high."
+        f"Good moment to pin a quick follow-up post around {offer} while interest is warm."
         if offer
-        else f"Good moment to post a fresh update on {_possessive(biz)} Google profile while searches are climbing."
+        else f"Good time to drop a fresh update on {_possessive(biz)} Google profile while searches are climbing."
     )
     body = (
-        f"Nice momentum, {owner} — {_possessive(biz)} {metric} are up {pct_str(delta_val)} over the past 7 days{cur_str}.{driver_str} "
-        f"{next_move} Want me to draft it now? Reply YES."
+        f"Nice momentum, {owner}! {_possessive(biz)} {metric} are up {pct_str(delta_val)} in the past week ({cur_val} over 30 days).{driver_str} "
+        f"{next_move} Should I draft it for you? Reply YES."
+    ) if cur_val is not None else (
+        f"Nice momentum, {owner}! {_possessive(biz)} {metric} are up {pct_str(delta_val)} in the past week.{driver_str} "
+        f"{next_move} Should I draft it for you? Reply YES."
     )
     return (
         body,
@@ -608,9 +618,13 @@ def _compose_milestone_reached(cat: dict, m: dict, trg: dict) -> tuple[str, str,
         metric_label = "Google reviews" if "review" in raw_metric else raw_metric.replace("_", " ")
         if gap > 0:
             body = (
-                f"Almost there, {owner} — {biz} is at {val_now} {metric_label}, just {gap} short of {target}! "
-                f"Happy regulars convert fastest if asked right after a good visit. "
-                f"Want me to draft a short thank-you note that invites a quick Google review? Reply YES."
+                f"Almost at a nice milestone, {owner}. {biz} is sitting at {val_now} {metric_label}, just {gap} away from {target}! "
+                f"Happy regulars are easiest to ask right after a good meal. "
+                f"Want a short thank-you note you can send to nudge a quick review? Say YES."
+                if (cat.get("slug") or "") == "restaurants"
+                else f"Almost at a nice milestone, {owner}. {biz} is sitting at {val_now} {metric_label}, just {gap} away from {target}! "
+                f"Happy regulars convert fastest right after a great visit. "
+                f"Want a short thank-you note to invite a quick Google review? Say YES."
             )
             return (
                 body,
@@ -637,9 +651,9 @@ def _compose_milestone_reached(cat: dict, m: dict, trg: dict) -> tuple[str, str,
     compare = f" (local avg is {peer_views:,})" if peer_views else ""
     goal_phrase = "keep that lead" if (not peer_views or views >= peer_views) else "close that gap"
     body = (
-        f"Quick check-in, {owner} — {biz} clocked {views:,} views{compare}, {calls} calls, and {dirs} direction taps in the last 30 days. "
-        f"Turning satisfied walk-ins into fresh Google reviews is the fastest way to {goal_phrase}. "
-        f"Want a ready 2-line review-ask message to share after visits? Reply YES."
+        f"Quick check-in, {owner}. {biz} clocked {views:,} views{compare}, {calls} calls, and {dirs} direction taps in the last 30 days. "
+        f"Getting a few happy walk-ins to drop a Google review is one of the fastest ways to {goal_phrase}. "
+        f"Want a simple 2-line review ask you can share? Reply YES and it’s yours."
     )
     return (
         body,
@@ -764,9 +778,9 @@ def _compose_festival_upcoming(cat: dict, m: dict, trg: dict) -> tuple[str, str,
         # Show smart calendar judgment instead of creating fake urgency!
         fest_date = _human_date(payload.get("date", ""))
         body = (
-            f"Hi {owner}, {festival} ({fest_date}) is still {days} days out — way too early to blast promos. "
-            f"Before that, there’s a nearer window for {biz}: {near_beat}. "
-            f"Want me to earmark {festival} pre-booking ideas and focus first on a quick post around {active or 'this month’s demand'}? Reply YES."
+            f"Hi {owner}, {festival} ({fest_date}) is still {days} days away, so no rush to run promos yet. "
+            f"What’s closer on the calendar for {biz} is the {near_beat}. "
+            f"Want me to park {festival} ideas for later and start with a quick post around {active or 'this month’s demand'}? Say YES."
         )
         return (
             body,
@@ -795,15 +809,15 @@ def _compose_festival_upcoming(cat: dict, m: dict, trg: dict) -> tuple[str, str,
         repeat_offers = [o["title"] for o in (cat.get("offer_catalog") or []) if o.get("audience") == "repeat_user"]
         suggested_offer = active or (repeat_offers[0] if repeat_offers else _first_catalog_offer_title(cat))
         body = (
-            f"Hi {owner}, quick seasonal planning note for {biz}: {beat_note}. "
-            f"A retention-first hook like '{suggested_offer}' usually beats heavy new-user discounting in this window. "
-            f"Want me to draft a member-retention post for {locality_name(m)}? Reply YES."
+            f"Hi {owner}, quick seasonal heads-up for {biz}: {beat_note}. "
+            f"Something retention-focused like {suggested_offer} usually works far better right now than heavy discounts. "
+            f"Should I draft a member-retention post for {locality_name(m)}? Just reply YES."
         )
     else:
         body = (
-            f"Hi {owner}, quick seasonal planning note for {biz}: {beat_note}. "
-            f"A clean service-and-price offer (e.g. {active or _first_catalog_offer_title(cat)}) typically converts better than generic % discounts. "
-            f"Want me to draft a seasonal post for {locality_name(m)}? Reply YES."
+            f"Hi {owner}, quick seasonal heads-up for {biz}: {beat_note}. "
+            f"A clear service-and-price offer like {active or _first_catalog_offer_title(cat)} tends to pull better than generic % discounts. "
+            f"Want me to put together a quick post for {locality_name(m)}? Just reply YES."
         )
     return (
         body,
@@ -873,9 +887,9 @@ def _compose_gbp_unverified(cat: dict, m: dict, trg: dict) -> tuple[str, str, st
     est_calls = round(calls * (1 + uplift)) if calls else None
     est_note = f" — roughly {calls} → {est_calls} calls/month at a typical +{round(uplift*100)}% uplift" if est_calls else f" (typical +{round(uplift*100)}% visibility uplift)"
     body = (
-        f"Hi {owner}, one quick win sitting open on {biz}: your Google profile in {locality_name(m)} is still unverified. "
-        f"Unverified listings miss calls and delay every update{est_note}. Verification takes {path}. "
-        f"Reply YES and I’ll walk you through the steps right here."
+        f"Hi {owner}, one easy win sitting open for {biz}. Your Google profile in {locality_name(m)} still isn’t verified, "
+        f"so updates take longer and you miss calls{est_note}. It only takes a {path}. "
+        f"Reply YES if you’d like me to walk you through it step by step."
     )
     return (
         body,
@@ -950,18 +964,23 @@ def _compose_category_seasonal(cat: dict, m: dict, trg: dict) -> tuple[str, str,
     item = find_digest_item(cat, kind="seasonal")
 
     if trends:
-        formatted = []
+        parts = []
         for t in trends:
-            label = t.replace("_demand_", " ").replace("cold_cough", "cold/cough").replace("_", " ").replace("+", " +").replace("-", " -")
-            if not label.endswith("%"):
-                label += "%"
-            formatted.append(label)
-        trend_str = ", ".join(formatted)
+            label = t.replace("_demand_", " ").replace("cold_cough", "cold/cough").replace("_", " ").strip()
+            if "+" in label:
+                k, v = label.split("+", 1)
+                parts.append(f"{k.strip()} is up {v.strip()}%")
+            elif "-" in label:
+                k, v = label.split("-", 1)
+                parts.append(f"{k.strip()} is down {v.strip()}%")
+            else:
+                parts.append(label)
+        trend_str = ", ".join(parts[:-1]) + f", and {parts[-1]}" if len(parts) > 1 else parts[0]
         shelf_note = f" {item['actionable']}." if item and item.get("actionable") else " Worth shifting counter visibility to fast-movers this week."
         src = f" ({item['source']})" if item and item.get("source") else ""
         body = (
-            f"Hi {owner}, {season} demand shift is here{src}: {trend_str}.{shelf_note} "
-            f"Want me to draft a quick WhatsApp update for {biz}’s regulars highlighting in-stock essentials? Reply YES."
+            f"Hi {owner}, {season.lower()} demand is already shifting{src}: {trend_str}.{shelf_note} "
+            f"Should I draft a short WhatsApp update for {_possessive(biz)} regulars listing what’s in stock? Reply YES."
         )
         return (
             body,
@@ -999,20 +1018,24 @@ def _compose_recall_due(cat: dict, m: dict, trg: dict, cust: dict) -> tuple[str,
         else:
             slot_line = f"Next open slot: {labels[0]}."
 
-        offer_note = f" Current offer: {active}." if active else ""
+        offer_note = (
+            f" Dental Cleaning abhi {active.split('@')[-1].strip()} par available hai."
+            if (lang in ("hi-en", "hi") and active and "@" in active and "cleaning" in active.lower())
+            else (f" Right now we also have {active}." if active else "")
+        )
         if slug == "dentists":
             body = (
                 f"Hi {cust_name}, Dr. {owner_plain}’s clinic ({locality_name(m)}) here. "
-                f"Your 6-month cleaning recall is coming due"
+                f"Your 6-month cleaning recall is coming up"
                 f"{f' (last visit {last_visit})' if last_visit else ''}. "
-                f"{slot_line}{offer_note} Reply 1 for {labels[0].split(',')[0]}, 2 for {labels[1].split(',')[0] if len(labels) > 1 else 'another time'}, or share a time that suits you."
+                f"{slot_line}{offer_note} Reply 1 for {labels[0].split(',')[0]}, 2 for {labels[1].split(',')[0] if len(labels) > 1 else 'another time'}, or share a time that works better."
             )
             cta = "multi_choice_slot"
         else:
             body = (
-                f"Hi {cust_name}, {biz} here! Time for a quick check-in"
-                f"{f' since your last visit on {last_visit}' if last_visit else ''}. "
-                f"{slot_line}{offer_note} Reply 1 or 2 to hold a slot."
+                f"Hi {cust_name}, {biz} here! Just checking in"
+                f"{f' since your visit on {last_visit}' if last_visit else ''}. "
+                f"{slot_line}{offer_note} Reply 1 or 2 to hold a spot."
             )
             cta = "multi_choice_slot"
         return (
@@ -1089,13 +1112,17 @@ def _compose_customer_lapsed(cat: dict, m: dict, trg: dict, cust: dict) -> tuple
     last_visit = _human_date((cust.get("relationship") or {}).get("last_visit", ""))
 
     if slug == "gyms":
-        gap_line = f"it’s been about {days} days" if days else f"we haven’t seen you since {last_visit}"
-        focus_line = f" tailored to {focus}" if focus else ""
-        slot_line = f" ({pref_slot})" if pref_slot else ""
+        if days:
+            weeks = max(1, round(days / 7))
+            gap_line = f"it’s been about {weeks} weeks"
+        else:
+            gap_line = f"we haven’t seen you since {last_visit}"
+        focus_line = f" into your {focus} routine" if focus else ""
+        slot_line = f" on {pref_slot}s" if pref_slot else ""
         body = (
-            f"Hi {cust_name}, {owner} from {biz} here — {gap_line}, totally happens and zero pressure. "
-            f"If you’d like to ease back in{focus_line}{slot_line}, our live offer is {offer_str}. "
-            f"No commitment — want me to hold a spot for you? Reply YES."
+            f"Hi {cust_name}, {owner} from {biz} here. It happens to everyone, zero pressure at all, just realized {gap_line}. "
+            f"Whenever you feel like easing back{focus_line}{slot_line}, we have {offer_str} open right now. "
+            f"No commitment. Want me to hold a spot for you? Just reply YES."
         )
         return (
             body,
@@ -1104,15 +1131,29 @@ def _compose_customer_lapsed(cat: dict, m: dict, trg: dict, cust: dict) -> tuple
             "Warm, zero-shame gym win-back honoring past training focus, preferred slot, and actual active offer with no-commitment binary CTA.",
         )
 
-    if lang in ("hi-en", "hi"):
+    if slug == "pharmacies":
+        if lang in ("hi-en", "hi"):
+            body = (
+                f"Hi {cust_name}, {biz} ({locality_name(m)}) se message hai. "
+                f"Koi regular medicine ya refill chahiye ho to abhi {offer_str} available hai. "
+                f"Order ke liye bas YES reply kar dein!"
+            )
+        else:
+            body = (
+                f"Hi {cust_name}, {biz} ({locality_name(m)}) here. "
+                f"Whenever you need a refill or essentials, we currently have {offer_str}. "
+                f"Just reply YES if you’d like to place a quick order."
+            )
+    elif lang in ("hi-en", "hi"):
         greet = f"Hi {cust_name}, {biz} ({locality_name(m)}) se message hai."
-        mid = f"Kaafi time ho gaya last visit ke baad — agar is week aana ho to '{offer_str}' available hai."
-        ask = "Slot check karna ho to reply YES karein."
+        mid = f"Kaafi time ho gaya last visit ke baad, is week aana ho to {offer_str} available hai."
+        ask = "Slot check karna ho to bas YES reply karein."
+        body = f"{greet} {mid} {ask}"
     else:
         greet = f"Hi {cust_name}, {biz} ({locality_name(m)}) here."
-        mid = f"Just checking in — if you’re planning a visit soon, we have '{offer_str}' available."
+        mid = f"Just checking in — if you’re planning a visit soon, {offer_str} is running right now."
         ask = "Reply YES and we’ll share open times."
-    body = f"{greet} {mid} {ask}"
+        body = f"{greet} {mid} {ask}"
     return (
         body,
         "binary_yes_no",
@@ -1140,9 +1181,9 @@ def _compose_chronic_refill_due(cat: dict, m: dict, trg: dict, cust: dict) -> tu
         pref_slot = _human_slot_pref((cust.get("preferences") or {}).get("preferred_slots", ""))
         salute = f"Namaste {cust_name}," if senior else f"Hi {cust_name},"
         body = (
-            f"{salute} {biz} ({locality_name(m)}) here — just checking in to see if you’re due for your next follow-up"
+            f"{salute} {biz} ({locality_name(m)}) here — checking in to see if you’re due for your next visit"
             f"{f' ({pref_slot} slot)' if pref_slot else ''}. "
-            f"Current option: {active}. Reply YES and our team will share open times."
+            f"We’re currently offering {active} if you’d like to book one in. Just reply YES and we’ll share open times."
         )
         return (
             body,
@@ -1195,12 +1236,12 @@ def _compose_trial_followup(cat: dict, m: dict, trg: dict, cust: dict) -> tuple[
 
     subject = f"{child}’s trial" if is_parent and child else "your trial"
     next_str = f" Next session: {opt_label}." if opt_label else ""
-    offer_str = f" Active offer: {active}." if active else ""
+    offer_str = f" We also have {active} running right now." if active else ""
     greet = f"Vanakkam {cust_name}!" if lang == "ta-en" else f"Hi {cust_name},"
 
     body = (
-        f"{greet} {owner} from {biz} here — hope {subject} on {trial_date} was a good experience!{next_str}{offer_str} "
-        f"Want me to hold the spot? Reply YES."
+        f"{greet} {owner} from {biz} here. Hope {subject} on {trial_date} went well!{next_str}{offer_str} "
+        f"Want me to hold the spot? Just reply YES."
     )
     return (
         body,
